@@ -255,6 +255,7 @@ internal fun PortActions(item: PortItem) {
                 Text(issueText(issue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        ChipAdvice(item.port)
         if (item.port.recommendedFork != null) {
             val fork = pickedFork(item.port)
             if (item.port.versions.size > 1) VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) }

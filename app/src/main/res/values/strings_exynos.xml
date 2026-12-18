@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English only for now: other languages fall back to these. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Exynos 2400 (Xclipse 940) notes on a port's page -->
+    <string name="exynos_vulkan">Vulkan port: on your Exynos 2400 it runs on Samsung’s Xclipse driver. Adreno (Turnip) drivers don’t apply to this GPU.</string>
+    <string name="exynos_no_reports">No reports from Exynos 2400 phones yet. Rate it after you play so the next player knows.</string>
+    <plurals name="exynos_mostly_broken">
+        <item quantity="one">Exynos 2400 phones: %1$d of %2$d report says broken.</item>
+        <item quantity="other">Exynos 2400 phones: %1$d of %2$d reports say broken.</item>
+    </plurals>
+    <plurals name="exynos_working">
+        <item quantity="one">Exynos 2400 phones: %1$d of %2$d report says it runs.</item>
+        <item quantity="other">Exynos 2400 phones: %1$d of %2$d reports say it runs.</item>
+    </plurals>
+</resources>

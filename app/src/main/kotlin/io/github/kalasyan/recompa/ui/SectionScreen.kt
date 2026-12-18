@@ -175,8 +175,15 @@ internal fun SectionScreen(
     val kept by driverManager.kept.collectAsStateWithLifecycle()
     val progress by driverManager.progress.collectAsStateWithLifecycle()
     val renderer by rememberGpuRenderer()
-    val gpus = ready?.gpus.orEmpty()
+    val gpus = io.github.kalasyan.recompa.core.device.Exynos2400.withFallback(ready?.gpus.orEmpty(), renderer)
     val family = gpuFamily(renderer, gpus)
+    val onExynos2400 = rememberOnExynos2400()
+    val xclipseDriver by rememberXclipseDriver(onExynos2400)
+    // The catalog's drivers, plus radv-xclipse when none of them is made for this GPU.
+    val catalogDrivers = ready?.drivers.orEmpty()
+    val allDrivers = xclipseDriver
+        ?.takeIf { x -> catalogDrivers.none { it.id == x.id || family?.id in it.gpus } }
+        ?.let { catalogDrivers + it } ?: catalogDrivers
     LaunchedEffect(Unit) { driverManager.refresh() }
     androidx.lifecycle.compose.LifecycleResumeEffect(manager) {
         manager.refresh()
@@ -186,7 +193,7 @@ internal fun SectionScreen(
     LaunchedEffect(emulatorItems) { manager.recoverRecords(emulatorItems.map { it.port }) }
 
     val entries = if (drivers) {
-        ready?.drivers.orEmpty().map { d ->
+        allDrivers.map { d ->
             val latest = d.latest
             val have = kept[d.id].orEmpty()
             val working = latest?.let { progress[driverManager.progressKey(d.id, it)] }

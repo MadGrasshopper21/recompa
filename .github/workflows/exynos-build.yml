@@ -1,0 +1,54 @@
+name: Exynos 2400 build
+
+# Builds the Exynos 2400 edition on every push to the exynos-2400 branch (or by hand) and
+# publishes it as the "exynos-latest" pre-release, at
+# https://github.com/<you>/recompa/releases/download/exynos-latest/recompa-exynos.apk
+#
+# It is signed with the public debug key in app/debug.keystore and installs beside the
+# official Recompa as io.github.kalasyan.recompa.exynos, so it never replaces it. Each build
+# has a higher version code (the run number), so it updates over the previous one.
+on:
+  push:
+    branches: [exynos-2400]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exynos-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build
+        run: ./gradlew :core:test :app:assembleDebug -Precompa.preview=exynos
+      - name: Collect the APK
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          cp "$apk" recompa-exynos.apk
+          sha256sum recompa-exynos.apk | tee recompa-exynos.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recompa-exynos
+          path: recompa-exynos.apk
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete exynos-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create exynos-latest recompa-exynos.apk recompa-exynos.apk.sha256 \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Recompa Exynos 2400 (build ${{ github.run_number }})" \
+            --notes "Recompa with Exynos 2400 / Xclipse 940 support. Built from ${GITHUB_SHA::7}. Installs beside the official app."
